@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenClaw Web UI Proxy Sample</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #121c30;
+        --text: #edf2f7;
+        --muted: #9fb0c8;
+        --accent: #0ea5e9;
+      }
+      body {
+        margin: 0;
+        font-family: Menlo, Consolas, Monaco, monospace;
+        background: radial-gradient(circle at top, #15223b, var(--bg));
+        color: var(--text);
+      }
+      main {
+        max-width: 860px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid #21304d;
+        border-radius: 12px;
+        padding: 16px;
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 20px;
+      }
+      p {
+        color: var(--muted);
+      }
+      textarea,
+      input,
+      button {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 8px;
+        border: 1px solid #2d446b;
+        background: #0d1728;
+        color: var(--text);
+        padding: 10px 12px;
+        font: inherit;
+      }
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 180px;
+        gap: 10px;
+      }
+      button {
+        background: var(--accent);
+        border-color: #0284c7;
+        color: #00131d;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: #08101f;
+        border: 1px solid #1e2f4c;
+        border-radius: 8px;
+        padding: 12px;
+        min-height: 120px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="panel">
+        <h1>OpenClaw Gateway Proxy Demo</h1>
+        <p>
+          Browser calls your backend at <code>/api/chat</code>. Backend adds gateway auth token and forwards to OpenClaw.
+        </p>
+        <label for="sessionKey">Session key (optional, reused between calls)</label>
+        <input id="sessionKey" placeholder="agent:main:webui:demo" />
+        <br /><br />
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt" placeholder="Search for 3 good coffee shops near me and summarize them."></textarea>
+        <br />
+        <div class="row">
+          <button id="sendBtn">Send</button>
+          <div class="muted" id="status">Idle</div>
+        </div>
+        <br />
+        <label>Response</label>
+        <pre id="output">No response yet.</pre>
+      </div>
+    </main>
+
+    <script>
+      const sendBtn = document.getElementById("sendBtn");
+      const promptEl = document.getElementById("prompt");
+      const sessionKeyEl = document.getElementById("sessionKey");
+      const outputEl = document.getElementById("output");
+      const statusEl = document.getElementById("status");
+
+      async function sendPrompt() {
+        const prompt = promptEl.value.trim();
+        const sessionKey = sessionKeyEl.value.trim();
+        if (!prompt) return;
+
+        statusEl.textContent = "Sending...";
+        sendBtn.disabled = true;
+        outputEl.textContent = "Waiting for OpenClaw...";
+
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, sessionKey }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            outputEl.textContent = JSON.stringify(data, null, 2);
+            statusEl.textContent = `Error ${res.status}`;
+            return;
+          }
+          if (!sessionKeyEl.value && data.sessionKey) {
+            sessionKeyEl.value = data.sessionKey;
+          }
+          outputEl.textContent = data.response || JSON.stringify(data, null, 2);
+          statusEl.textContent = "Done";
+        } catch (err) {
+          outputEl.textContent = String(err);
+          statusEl.textContent = "Request failed";
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", sendPrompt);
+      promptEl.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          sendPrompt();
+        }
+      });
+    </script>
+  </body>
+</html>

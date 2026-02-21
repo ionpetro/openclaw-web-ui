@@ -1,0 +1,13 @@
+{
+  "name": "openclaw-web-ui-proxy-sample",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal custom web UI + backend proxy for OpenClaw gateway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
